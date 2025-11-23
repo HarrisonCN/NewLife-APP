@@ -1,0 +1,8 @@
+{
+  "name": "Newlife AIOS",
+  "description": "An integrated AI Operating System for your smart life. Control your home and vehicle through a unified, intelligent interface powered by Gemini.",
+  "requestFramePermissions": [
+    "microphone",
+    "geolocation"
+  ]
+}
