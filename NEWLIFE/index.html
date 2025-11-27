@@ -1,14 +1,538 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#020617" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>Newlife AIOS</title>
-    <link rel="manifest" href="/manifest.json" />
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+
+    <title>NewLife OS | The Next Infrastructure</title>
+    
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { 
+                        sans: ['SF Pro Display', '-apple-system', 'BlinkMacSystemFont', 'Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif']
+                    },
+                    animation: {
+                        'float': 'float 10s ease-in-out infinite',
+                        'pulse-glow': 'pulse-glow 3s infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        'pulse-glow': {
+                            '0%, 100%': { opacity: 0.5, boxShadow: '0 0 5px rgba(59,130,246,0.2)' },
+                            '50%': { opacity: 1, boxShadow: '0 0 20px rgba(59,130,246,0.6)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 全局重置与 iOS 优化 */
+        body { 
+            background-color: #030305; 
+            color: #f1f5f9; 
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 仅在桌面端隐藏光标 */
+        @media (hover: hover) and (pointer: fine) {
+            body { cursor: none; }
+        }
+
+        /* 1. 万物互联背景层 */
+        #network-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+            pointer-events: none;
+        }
+        .ambient-glow {
+            position: fixed; width: 800px; height: 800px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            z-index: -1; pointer-events: none;
+        }
+
+        /* 2. 自定义光标 (仅桌面) */
+        #cursor-dot, #cursor-ring {
+            position: fixed; top: 0; left: 0; transform: translate(-50%, -50%);
+            pointer-events: none; z-index: 9999; border-radius: 50%;
+        }
+        #cursor-dot { width: 8px; height: 8px; background: white; }
+        #cursor-ring { 
+            width: 40px; height: 40px; 
+            border: 1px solid rgba(255, 255, 255, 0.3); 
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+
+        /* 3. 液态玻璃卡片 (Liquid Glass) */
+        .glass-card {
+            position: relative;
+            background: rgba(20, 20, 25, 0.4);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%); /* Safari 支持 */
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            /* 解决 Safari 上的圆角溢出问题 */
+            transform: translateZ(0); 
+        }
+
+        /* 4. CPU 纳米纹理光场 (Nanometer Texture) */
+        /* 仅在支持 Hover 的设备上启用光场交互 */
+        @media (hover: hover) {
+            .nanotexture-layer {
+                position: absolute; inset: 0;
+                background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M54.627 0l.83.828-1.415 1.415-.828-.828-.828.828-1.415-1.415.828-.828-.828-.828 1.415-1.415.828.828.828-.828 1.415 1.415-.828.828M22.485 0l.83.828-1.415 1.415-.828-.828-.828.828-1.415-1.415.828-.828-.828-.828 1.415-1.415.828.828.828-.828 1.415 1.415-.828.828' fill='%233b82f6' fill-opacity='0.15' fill-rule='evenodd'/%3E%3C/svg%3E");
+                opacity: 0; z-index: 1; pointer-events: none;
+                -webkit-mask-image: radial-gradient(350px circle at var(--x) var(--y), black 0%, transparent 100%);
+                mask-image: radial-gradient(350px circle at var(--x) var(--y), black 0%, transparent 100%);
+                transition: opacity 0.3s;
+            }
+            .glass-card:hover .nanotexture-layer { opacity: 1; }
+            
+            .glass-card::before {
+                content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1px;
+                background: radial-gradient(400px circle at var(--x) var(--y), rgba(59, 130, 246, 0.6), transparent 40%);
+                -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+                -webkit-mask-composite: xor; mask-composite: exclude;
+                pointer-events: none; opacity: 0; transition: opacity 0.3s;
+            }
+            .glass-card:hover::before { opacity: 1; }
+        }
+
+        /* 移动端菜单 */
+        #mobile-menu {
+            transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding-top: env(safe-area-inset-top);
+        }
+        #mobile-menu.open { transform: translateX(0); }
+
+        /* 时间线样式 */
+        .timeline-line {
+            position: absolute; left: 24px; top: 0; bottom: 0; width: 2px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        @media (min-width: 768px) { .timeline-line { left: 50%; transform: translateX(-50%); } }
+        
+        .timeline-active {
+            position: absolute; left: 0; top: 0; width: 100%; height: 0%;
+            background: #3b82f6;
+            box-shadow: 0 0 15px #3b82f6;
+            transition: height 0.1s linear;
+        }
+
+        .text-accent {
+            background: linear-gradient(135deg, #60a5fa 0%, #818cf8 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="selection:bg-blue-500/30 selection:text-white">
+
+    <div id="cursor-dot" class="hidden md:block"></div>
+    <div id="cursor-ring" class="hidden md:block"></div>
+
+    <canvas id="network-canvas"></canvas>
+    <div class="ambient-glow"></div>
+
+    <nav class="fixed w-full z-50 transition-all duration-300 border-b border-white/5 bg-black/40 backdrop-blur-xl" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 h-16 md:h-20 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer group" onclick="window.scrollTo(0,0)">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600/30 to-purple-600/30 border border-white/10 flex items-center justify-center">
+                    <div class="w-2 h-2 bg-blue-400 rounded-full animate-pulse-glow"></div>
+                </div>
+                <div class="text-lg md:text-xl font-display font-bold tracking-tight text-white">
+                    NewLife<span class="text-blue-500">.</span>
+                </div>
+            </div>
+
+            <div class="hidden md:flex space-x-12 text-xs font-medium uppercase tracking-widest text-slate-400">
+                <a href="#vision" class="hover:text-white transition duration-300">Vision</a>
+                <a href="#architecture" class="hover:text-white transition duration-300">Core</a>
+                <a href="#timeline" class="hover:text-white transition duration-300">Roadmap</a>
+            </div>
+
+            <button onclick="openModal()" class="hidden md:block glass-card px-6 py-2 rounded-full !rounded-full text-xs font-bold text-white hover:bg-white/10 transition">
+                Connect OS
+            </button>
+            
+            <button class="md:hidden text-white p-2 -mr-2" onclick="toggleMobileMenu()">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"></path></svg>
+            </button>
+        </div>
+    </nav>
+
+    <div id="mobile-menu" class="fixed inset-0 z-40 bg-black/95 backdrop-blur-3xl flex flex-col justify-center items-center md:hidden">
+        <div class="flex flex-col space-y-12 text-center text-2xl font-display font-medium">
+            <a href="#vision" onclick="toggleMobileMenu()" class="text-slate-400 hover:text-white transition">Vision</a>
+            <a href="#architecture" onclick="toggleMobileMenu()" class="text-slate-400 hover:text-white transition">Architecture</a>
+            <a href="#timeline" onclick="toggleMobileMenu()" class="text-slate-400 hover:text-white transition">Roadmap</a>
+        </div>
+    </div>
+
+    <header class="relative pt-40 pb-20 lg:pt-64 lg:pb-40 overflow-hidden" id="vision">
+        <div class="max-w-7xl mx-auto px-6 relative z-10 text-center">
+            
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-blue-500/20 bg-blue-900/10 text-[10px] uppercase tracking-widest font-bold text-blue-400 mb-8 backdrop-blur-md animate-float">
+                <span class="w-1.5 h-1.5 bg-blue-400 rounded-full animate-pulse-glow"></span>
+                Pre-A Round Open
+            </div>
+
+            <h1 class="font-display text-5xl md:text-7xl lg:text-9xl font-bold tracking-tighter mb-8 leading-[0.95] text-white">
+                ONE COMMAND<br>
+                <span class="text-accent">FOR EVERYTHING.</span>
+            </h1>
+
+            <p class="text-sm md:text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed font-light mb-12">
+              NewLife 不是 App，而是人类生活的下一层基础设施 。<br class="hidden md:block">
+              通过嵌入式 AI 墙内服务器，实现隐私优先的全屋全城接管 。
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-5 justify-center px-4">
+                <button onclick="document.getElementById('architecture').scrollIntoView()" class="px-8 py-4 bg-blue-600 text-white rounded-2xl font-bold text-sm hover:scale-105 transition duration-300 shadow-[0_0_40px_rgba(37,99,235,0.4)]">
+                    探索 OS 架构
+                </button>
+                <button class="px-8 py-4 glass-card !rounded-2xl font-bold text-sm text-white hover:bg-white/10 transition flex items-center justify-center gap-2 group">
+                    <svg class="w-4 h-4 group-hover:text-blue-400 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    观看概念片
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <section id="architecture" class="py-32 relative z-10">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-16 px-2">
+                <div>
+                    <h2 class="text-3xl md:text-5xl font-display font-bold text-white mb-2">重构生活底层逻辑</h2>
+                    <p class="text-slate-500 font-mono text-xs">/// HOVER TO REVEAL NANO-STRUCTURE</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 auto-rows-[minmax(300px,auto)]" id="card-grid">
+                
+                <div class="glass-card md:col-span-2 p-10 group">
+                    <div class="nanotexture-layer"></div>
+                    <div class="card-content justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-white/10 to-transparent border border-white/10 flex items-center justify-center mb-8">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"></path></svg>
+                            </div>
+                            <h3 class="text-3xl font-bold text-white mb-4">墙内私人服务器</h3>
+                            <p class="text-slate-400 text-sm leading-relaxed max-w-lg">
+                               不同于云端 AI，我们将 ARM 算力嵌入墙体或地基。数据在本地毫秒级处理，物理级隔绝网络攻击，确保绝对隐私 。
+                            </p>
+                        </div>
+                        <div class="flex gap-3 mt-8">
+                            <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-[10px] font-mono text-slate-300 uppercase tracking-wider">ARM Cortex-X5</span>
+                            <span class="px-3 py-1 bg-white/5 border border-white/10 rounded-lg text-[10px] font-mono text-slate-300 uppercase tracking-wider">Local Only</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-8 group">
+                    <div class="nanotexture-layer"></div>
+                    <div class="card-content">
+                        <div class="flex justify-between items-start mb-6">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_#4ade80]"></div>
+                            <span class="text-[10px] font-mono text-slate-500">SYSTEM.LOG</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-4">指令执行中...</h3>
+                        <div class="space-y-3 font-mono text-[10px] text-slate-400" id="terminal-output"></div>
+                        <div class="mt-auto pt-6 border-t border-white/5">
+                            <div class="flex justify-between text-[10px] text-slate-500 mb-2">
+                                <span>NPU Load</span>
+                                <span>34%</span>
+                            </div>
+                            <div class="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-500 w-1/3 animate-pulse"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-8 group">
+                    <div class="nanotexture-layer"></div>
+                    <div class="card-content justify-center items-center text-center">
+                        <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Connectivity</h3>
+                        <div class="text-6xl font-display font-bold text-white mb-2 tracking-tighter">10<span class="text-lg text-slate-500 font-sans font-normal ml-1">Gbps</span></div>
+                        <p class="text-xs text-slate-400">Wi-Fi 7 + 5G RedCap</p>
+                    </div>
+                </div>
+
+                <div class="glass-card md:col-span-2 p-10 group">
+                    <div class="nanotexture-layer"></div>
+                    <div class="card-content flex-row items-center justify-between">
+                        <div class="max-w-md">
+                            <h3 class="text-2xl font-bold text-white mb-2">全领域接管覆盖</h3>
+                            [cite_start]<p class="text-slate-400 text-sm">统一家庭(Home)、出行(Mobility)与健康(Health)、工作(Work)、财务(Finance)的底层协议。</p>
+                        </div>
+                        <div class="hidden md:flex gap-4">
+                            <div class="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center text-[10px] text-slate-500">Home</div>
+                            <div class="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center text-[10px] text-slate-500">Auto</div>
+                            <div class="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center text-[10px] text-slate-500">City</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="timeline" class="py-24 relative bg-gradient-to-b from-transparent to-black/50">
+        <div class="max-w-4xl mx-auto px-6 relative">
+            <h2 class="text-3xl md:text-5xl font-display font-bold text-center mb-20 text-white">战略路线图</h2>
+            
+            <div class="timeline-line">
+                <div class="timeline-active" id="progress-bar"></div>
+            </div>
+
+            <div class="timeline-item relative flex flex-col md:flex-row gap-8 mb-24 pl-16 md:pl-0 opacity-0">
+                <div class="md:w-1/2 md:text-right md:pr-12">
+                    <div class="text-4xl font-display font-bold text-white mb-1">202X</div>
+                    <div class="text-blue-400 text-xs font-bold tracking-widest uppercase">Pre-A / 原型</div>
+                </div>
+                <div class="absolute left-[19px] md:left-1/2 top-2 w-3 h-3 bg-blue-500 rounded-full shadow-[0_0_15px_#3b82f6] md:-translate-x-1.5 z-10"></div>
+                
+                <div class="md:w-1/2 md:pl-12">
+                    <div class="glass-card p-6 border-l-2 border-l-blue-500 !rounded-xl !bg-white/5">
+                       <p class="text-slate-300 text-sm">启动家庭+出行融合 MVP 开发，估值 $75M。</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="timeline-item relative flex flex-col md:flex-row gap-8 mb-24 pl-16 md:pl-0 opacity-0">
+                <div class="md:w-1/2 md:text-right md:pr-12 order-1 md:order-1">
+                    <div class="glass-card p-6 border-l-2 border-l-purple-500 !rounded-xl !bg-white/5">
+                        <p class="text-slate-300 text-sm">落地首座示范城市，Q2 推出示范小区。MVP 正式落地。</p>
+                    </div>
+                </div>
+                <div class="absolute left-[19px] md:left-1/2 top-2 w-3 h-3 bg-purple-500 rounded-full shadow-[0_0_15px_#a855f7] md:-translate-x-1.5 z-10"></div>
+                
+                <div class="md:w-1/2 md:pl-12 order-2 md:order-2">
+                    <div class="text-4xl font-display font-bold text-white mb-1">2026</div>
+                    <div class="text-purple-400 text-xs font-bold tracking-widest uppercase">MVP 落地</div>
+                </div>
+            </div>
+
+            <div class="timeline-item relative flex flex-col md:flex-row gap-8 pl-16 md:pl-0 opacity-0">
+                <div class="md:w-1/2 md:text-right md:pr-12">
+                    <div class="text-4xl font-display font-bold text-white mb-1">2030</div>
+                    <div class="text-emerald-400 text-xs font-bold tracking-widest uppercase">全球扩张</div>
+                </div>
+                <div class="absolute left-[19px] md:left-1/2 top-2 w-3 h-3 bg-emerald-500 rounded-full shadow-[0_0_15px_#10b981] md:-translate-x-1.5 z-10"></div>
+                
+                <div class="md:w-1/2 md:pl-12">
+                    <div class="glass-card p-6 border-l-2 border-l-emerald-500 !rounded-xl !bg-white/5">
+                        <p class="text-slate-300 text-sm">收入突破 100亿人民币，服务千万家庭。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-20 border-t border-white/5 text-center bg-black relative z-10">
+        <div class="opacity-30 hover:opacity-100 transition duration-500 cursor-default">
+            <h2 class="text-[12vw] font-display font-bold text-white leading-none tracking-tighter">NEWLIFE</h2>
+        </div>
+        <p class="text-slate-600 text-xs font-mono mt-8">&copy; 202X NewLife Infrastructure. All Systems Operational.</p>
+    </footer>
+
+    <div id="demo-modal" class="fixed inset-0 z-[100] flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-md" onclick="closeModal()"></div>
+        <div class="glass-card w-full max-w-md p-8 relative z-10 scale-95 transition-transform duration-300" id="modal-content">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-slate-500 hover:text-white transition">✕</button>
+            <h3 class="text-2xl font-bold text-white mb-2">接入未来</h3>
+            <p class="text-xs text-slate-400 mb-8">申请加入内测白名单。</p>
+            <form onsubmit="event.preventDefault(); alert('Request sent.'); closeModal();" class="space-y-4">
+                <input type="email" class="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-blue-500 transition font-mono" placeholder="Email Address">
+                <button class="w-full bg-white text-black font-bold py-3 rounded-xl text-sm hover:bg-slate-200 transition">提交申请</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- 1. 万物互联 Network Canvas (Apple 移动端性能优化版) ---
+        const canvas = document.getElementById('network-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        
+        // 移动端减少粒子数量以防发热
+        const particleCount = window.innerWidth < 768 ? 35 : 100;
+
+        function initCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            particles = [];
+            for(let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 0.3,
+                    vy: (Math.random() - 0.5) * 0.3,
+                    size: Math.random() * 2,
+                    alpha: Math.random() * 0.5 + 0.2
+                });
+            }
+        }
+
+        function animateNetwork() {
+            ctx.clearRect(0, 0, width, height);
+            
+            particles.forEach((p, index) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                
+                if(p.x < 0 || p.x > width) p.vx *= -1;
+                if(p.y < 0 || p.y > height) p.vy *= -1;
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 连线逻辑
+                for(let j = index + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dx = p.x - p2.x;
+                    const dy = p.y - p2.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < 120) {
+                        ctx.strokeStyle = `rgba(59, 130, 246, ${0.15 * (1 - dist/120)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(animateNetwork);
+        }
+
+        window.addEventListener('resize', initCanvas);
+        initCanvas();
+        animateNetwork();
+
+        // --- 2. 交互逻辑 (鼠标/触摸) ---
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorRing = document.getElementById('cursor-ring');
+        const cards = document.querySelectorAll('.glass-card');
+
+        // 仅在 PC (支持 hover) 设备上启用复杂光标和光场计算
+        if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            
+            window.addEventListener('mousemove', (e) => {
+                gsap.to(cursorDot, { x: e.clientX, y: e.clientY, duration: 0 });
+                gsap.to(cursorRing, { x: e.clientX, y: e.clientY, duration: 0.15 });
+
+                cards.forEach(card => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--x', `${x}px`);
+                    card.style.setProperty('--y', `${y}px`);
+                });
+            });
+
+            document.querySelectorAll('a, button, .glass-card').forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    gsap.to(cursorRing, { scale: 1.5, borderColor: 'rgba(59, 130, 246, 0.5)', duration: 0.2 });
+                });
+                el.addEventListener('mouseleave', () => {
+                    gsap.to(cursorRing, { scale: 1, borderColor: 'rgba(255, 255, 255, 0.3)', duration: 0.2 });
+                });
+            });
+        }
+
+        // --- 3. UI 功能 ---
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('open');
+        }
+
+        function openModal() {
+            const modal = document.getElementById('demo-modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+            gsap.to(content, { scale: 1, duration: 0.3, ease: "power2.out" });
+        }
+        function closeModal() {
+            const modal = document.getElementById('demo-modal');
+            const content = document.getElementById('modal-content');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            gsap.to(content, { scale: 0.95, duration: 0.2 });
+        }
+
+        // 模拟终端日志
+        const logs = [
+            { t: "Node_12 connected", c: "text-blue-400" },
+            { t: "Encrypting bio-data...", c: "text-green-400" },
+            { t: "Optimizing grid mesh", c: "text-slate-400" },
+            { t: "Latency check: 0.8ms", c: "text-blue-300" }
+        ];
+        const term = document.getElementById('terminal-output');
+        let logIndex = 0;
+        setInterval(() => {
+            const log = logs[logIndex];
+            const div = document.createElement('div');
+            div.className = `flex justify-between ${log.c} opacity-0`;
+            div.innerHTML = `<span>> ${log.t}</span><span>OK</span>`;
+            term.appendChild(div);
+            gsap.to(div, { opacity: 1, duration: 0.3 });
+            if(term.children.length > 3) term.removeChild(term.firstChild);
+            logIndex = (logIndex + 1) % logs.length;
+        }, 1500);
+
+        // --- 4. 滚动动画 (ScrollTrigger) ---
+        
+        // 玻璃卡片上浮
+        gsap.utils.toArray('.glass-card').forEach((card, i) => {
+            gsap.from(card, {
+                scrollTrigger: { trigger: card, start: "top 95%" },
+                y: 50, opacity: 0, duration: 1, delay: i * 0.1, ease: "power2.out"
+            });
+        });
+
+        // 时间线进度条
+        gsap.to("#progress-bar", {
+            scrollTrigger: { 
+                trigger: "#timeline", 
+                start: "top center", 
+                end: "bottom center", 
+                scrub: 1 
+            },
+            height: "100%", ease: "none"
+        });
+
+        // 时间线节点显现
+        gsap.utils.toArray('.timeline-item').forEach(item => {
+            gsap.to(item, {
+                scrollTrigger: { trigger: item, start: "top 80%" },
+                opacity: 1, x: 0, duration: 0.8
+            });
+        });
+    </script>
+</body>
     <script>
         tailwind.config = {
             theme: {
